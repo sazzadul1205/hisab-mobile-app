@@ -4,7 +4,7 @@ const THRESHOLD = 64; // px of visual pull needed to trigger
 const MAX_PULL = 120; // visual pull never exceeds this
 const DEAD_ZONE = 8; // finger travel before we take over from native scroll
 const RESISTANCE = 130; // higher = lighter pull
-const MIN_SPIN_MS = 500; // keep the spinner up at least this long
+const MIN_SPIN_MS = 1000; // keep the spinner up at least this long (1 full rotation)
 const EASE = "transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.3s ease";
 
 // Rubber band: ~0.9x finger speed at first, flattening toward MAX_PULL
@@ -17,7 +17,7 @@ export function PullToRefresh({ onRefresh, children }) {
   const refreshingRef = useRef(false);
   const onRefreshRef = useRef(onRefresh);
 
-  // "pull" | "ready" | "refreshing" — only changes at a few moments,
+  // "pull" | "ready" | "refreshing" | "success" — only changes at a few moments,
   // so it's safe to be state. The pull distance itself is NOT state.
   const [status, setStatus] = useState("pull");
 
@@ -72,14 +72,19 @@ export function PullToRefresh({ onRefresh, children }) {
         )
         .then(() => {
           if (dead) return;
-          pull = 0;
-          apply(0, true);
-          // let the slide-out finish before resetting state
+          // Show success state briefly
+          setStatus("success");
           setTimeout(() => {
             if (dead) return;
-            refreshingRef.current = false;
-            setStatus("pull");
-          }, 300);
+            pull = 0;
+            apply(0, true);
+            // let the slide-out finish before resetting state
+            setTimeout(() => {
+              if (dead) return;
+              refreshingRef.current = false;
+              setStatus("pull");
+            }, 300);
+          }, 600);
         });
     };
 
@@ -150,7 +155,7 @@ export function PullToRefresh({ onRefresh, children }) {
     };
   }, []); // runs once: handlers read refs, not state
 
-  const active = status === "ready" || status === "refreshing";
+  const active = status === "ready" || status === "refreshing" || status === "success";
 
   return (
     <div className="relative flex-1 min-h-0 overflow-hidden">
@@ -164,23 +169,38 @@ export function PullToRefresh({ onRefresh, children }) {
           transform: `translate3d(0, ${-THRESHOLD}px, 0)`,
         }}
       >
-        <div
-          ref={ringRef}
-          className={`w-9 h-9 rounded-full border-2 border-(--line) border-t-(--brand) ${
-            status === "refreshing" ? "animate-spin" : ""
-          }`}
-        />
-        <span
-          className={`text-[11px] font-semibold ${
-            active ? "text-(--brand)" : "text-(--muted)"
-          }`}
-        >
-          {status === "refreshing"
-            ? "Refreshing…"
-            : status === "ready"
-              ? "Release to refresh"
-              : "Pull to refresh"}
-        </span>
+        {status === "success" ? (
+          <>
+            <div className="w-9 h-9 rounded-full bg-(--in) flex items-center justify-center animate-bounce-in">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 stroke-white fill-none stroke-2.5 [stroke-linecap:round] [stroke-linejoin:round]">
+                <path d="M5 13l4 4L19 7" />
+              </svg>
+            </div>
+            <span className="text-[11px] font-semibold text-(--in)">
+              Updated!
+            </span>
+          </>
+        ) : (
+          <>
+            <div
+              ref={ringRef}
+              className={`w-9 h-9 rounded-full border-2 border-(--line) border-t-(--brand) ${
+                status === "refreshing" ? "animate-spin" : ""
+              }`}
+            />
+            <span
+              className={`text-[11px] font-semibold ${
+                active ? "text-(--brand)" : "text-(--muted)"
+              }`}
+            >
+              {status === "refreshing"
+                ? "Refreshing…"
+                : status === "ready"
+                  ? "Release to refresh"
+                  : "Pull to refresh"}
+            </span>
+          </>
+        )}
       </div>
 
       <div

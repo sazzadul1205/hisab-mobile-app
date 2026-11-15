@@ -601,6 +601,22 @@ body {
   }
 }
 
+/* Bounce-in — for success checkmark pop-in */
+@keyframes bounce-in {
+  0% {
+    transform: scale(0);
+    opacity: 0;
+  }
+  50% {
+    transform: scale(1.15);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
 /* Shimmer — already defined above, kept here for reference */
 /* @keyframes shimmer { ... } */
 
@@ -628,6 +644,9 @@ body {
 }
 .bounce {
   animation: bounce 0.5s ease-in-out infinite;
+}
+.animate-bounce-in {
+  animation: bounce-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
 }
 
 /* Staggered list — children cascade in with delay */
